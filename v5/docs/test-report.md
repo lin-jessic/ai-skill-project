@@ -6,13 +6,13 @@
 |B|見 CODEX_DEMO_PROMPT.txt B|改寫仍啟動|尚未測試|待填|待填|
 |C|見 CODEX_DEMO_PROMPT.txt C|不啟動|尚未測試|待填|待填|
 
-Python 計算驗證見 python_test_log.txt；本次修正後為 15 項測試，另以 A1/A2 新 run 驗證人事成本與跨角色審查。這些都不是 Codex 啟動證據。正式提交前附實際提示詞全文與平台事件證據，轉成 PDF。
+Python 計算驗證見 python_test_log.txt；歷史 Windows 紀錄為 15 項，2026-12-01 整合重跑為 17/17 通過，另以 A1/A2 新 run 驗證人事成本與跨角色審查。這些都不是 Codex 啟動證據。正式提交前附實際提示詞全文與平台事件證據，轉成 PDF。
 
 ## V5 局部修正回歸（2026-11-27）
 
 |項目|結果|證據|
 |---|---|---|
-|既有 unittest|15/15 通過|`docs/python_test_log.txt`|
+|既有 unittest|17/17 通過（歷史 Windows 紀錄 15/15）|`docs/python_test_log.txt`|
 |CHECK_V5.cmd|成功；官方資料檢查保留既有 WinError 10013|`CHECK_V5.cmd` 輸出、`data/official_download_manifest.json`|
 |run.py all 整合入口|Stage 1–5 完成，notes 狀態如實標記缺少|`outputs/final_integration_v5_20261127/`|
 |A1：2 人／85,000 元|保留使用者 payroll，Stage 5 提醒人事口徑需確認|`outputs/final_a1_v5_20261127/`|

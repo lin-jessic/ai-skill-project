@@ -64,6 +64,8 @@ def clean(p, source_type='user', period=None, geography=None):
             else: out[k]=num(v,f'第 {i} 筆 {k}')
         for k in ('period','geography','data_source'):
             out[k]=row.get(k) or (period if k=='period' else geography if k=='geography' else source_type)
+        # 餐飲商圈類型只作營運判讀，不進入權重；保留欄位供上游交接。
+        out['district_type']=row.get('district_type') or row.get('market_type') or None
         key=out['district']
         if key in seen:
             if out!=seen[key]: raise ValueError(f'{key}: 重複地點數值矛盾')
@@ -224,7 +226,60 @@ def finance(c):
     for label,factor in [('保守',.7),('一般',1),('樂觀',1.3)]:
         q=round(c['daily']*factor);rev=p*q*d;cost=(v+s*(p*r+pack))*q*d+fixed;profit=rev-cost
         scenarios.append({'scenario':label,'daily':q,'revenue':round(rev,2),'cost':round(cost,2),'profit':round(profit,2),'runway_months':round(max(0,cash)/(-profit),2) if profit<0 else None,'payback_months':round(initial/profit,2) if profit>0 else None})
-    return {'inputs':{k:c[k] for k in FIN},'staffing':staff,'initial_spend':initial,'cash_after_setup':cash,'reserve_target':c['reserve'],'budget_gap':gap,'contribution':contribution,'fixed_cost':fixed,'breakeven_daily':math.ceil(fixed/(contribution*d)) if contribution>0 else None,'shares':{'dinein':c['dinein_share'],'takeaway':1-c['dinein_share']-s,'delivery':s},'scenarios':scenarios,'limitations':['交易量三情境為假設，非預測','未計稅、折舊、利息及業主薪資（除非已列入成本）','預備金為保留現金，非重複支出'],'effective_config':c}
+    breakeven_daily=math.ceil(fixed/(contribution*d)) if contribution>0 else None
+    breakeven_monthly=breakeven_daily*d if breakeven_daily is not None else None
+    target_contribution=fixed/(c['daily']*d) if c['daily']>0 else None
+    reverse_price=((target_contribution+v+s*pack)/(1-s*r)) if target_contribution is not None and (1-s*r)>0 else None
+    breakeven_ratio=(breakeven_daily/c['daily']) if breakeven_daily is not None and c['daily']>0 else None
+    return {
+        'inputs':{k:c[k] for k in FIN},
+        'staffing':staff,
+        'initial_spend':initial,
+        'cash_after_setup':cash,
+        'reserve_target':c['reserve'],
+        'budget_gap':gap,
+        'contribution':round(contribution,4),
+        'fixed_cost':fixed,
+        'breakeven_daily':breakeven_daily,
+        'breakeven':{
+            'algorithm':'ceil(fixed_cost / contribution_per_transaction / days)',
+            'assumed_daily_transactions':c['daily'],
+            'ratio_to_assumption':round(breakeven_ratio,4) if breakeven_ratio is not None else None,
+            'warning_over_1_5x':bool(breakeven_ratio is not None and breakeven_ratio>1.5),
+            'reverse_price_at_assumed_daily':round(reverse_price,2) if reverse_price is not None else None,
+            'target_contribution_at_assumed_daily':round(target_contribution,4) if target_contribution is not None else None,
+        },
+        'runway_definition':'持續虧損下現金還能撐多久；不是安全指標。各情境以 cash_after_setup / abs(monthly_loss) 計算。',
+        'reserve_analysis':{
+            'target_twd':c['reserve'],
+            'cash_after_setup_twd':cash,
+            'months_of_fixed_cost':round(c['reserve']/fixed,2) if fixed>0 else None,
+            'budget_gap_twd':gap,
+            'coverage_ok':gap==0,
+        },
+        'cost_structure':{
+            'rent_monthly':c['rent'],
+            'payroll_monthly':c['payroll'],
+            'other_fixed_monthly':c['fixed_other'],
+            'fixed_cost_monthly':fixed,
+            'variable_cost_per_transaction':v,
+            'delivery_cost_per_transaction_at_share':round(s*(p*r+pack),4),
+            'initial_spend':initial,
+        },
+        'reasonableness':{
+            'status':'warning' if breakeven_ratio is not None and breakeven_ratio>1.5 else 'within_threshold',
+            'rule':'損益兩平交易量超過假設交易量 1.5 倍時標示警告',
+            'detail':'損益兩平量高於假設交易量 1.5 倍，需提高客單價、降低固定成本或下修交易量假設。' if breakeven_ratio is not None and breakeven_ratio>1.5 else '損益兩平量未超過假設交易量 1.5 倍；仍需用實查資料驗證。',
+        },
+        'upstream_questions':[
+            '市場報告 selected.rent 是否與財務 inputs.rent 一致？租金若來自示範資料，不得視為租約報價。',
+            '法規清單中的消防、設備、申辦與籌備期租金成本目前是否已取得正式報價？',
+        ],
+        'shares':{'dinein':c['dinein_share'],'takeaway':1-c['dinein_share']-s,'delivery':s},
+        'scenarios':scenarios,
+        'limitations':['交易量三情境為假設，非預測','未計稅、折舊、利息及業主薪資（除非已列入成本）','預備金為保留現金，非重複支出','runway 只代表現金耗用速度，不代表安全或可獲利'],
+        'effective_config':c,
+    }
 
 LEGAL=[('商業或公司設立登記','https://onestop.nat.gov.tw/','所在地商業登記主管機關','確認組織型態及登記義務','medium'),('稅籍及稅務','https://www.etax.nat.gov.tw/','所在地國稅局','確認稅籍、發票及申報','medium'),('土地使用與建管消防','https://www.gov.tw/','所在地都發／建管／消防機關','依地址、用途、面積查核','high'),('僱用與勞動條件','https://laws.mol.gov.tw/','所在地勞工主管機關','確認工時、薪資、保險','medium')]
 def legal(c):
