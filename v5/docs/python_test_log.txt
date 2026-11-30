@@ -1,3 +1,8 @@
+# 2026-12-01 integration rerun
+Ran 17 tests in 25.591s — OK
+Included test_full_a2_finance_regression and test_revalidate_notes_after_stage5.
+
+# Historical Windows run
 test_bad_values (test_engine.Tests.test_bad_values) ... ok
 test_budget_block (test_engine.Tests.test_budget_block) ... ok
 test_clean (test_engine.Tests.test_clean) ... ok

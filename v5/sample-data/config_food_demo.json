@@ -1,0 +1,16 @@
+{
+  "business_type": "手搖飲店",
+  "location": "桃園市",
+  "budget_twd": 800000,
+  "floor_area_sqm": 66.1,
+  "candidates": ["桃園站前商圈", "中壢車站商圈", "中原商圈", "藝文商圈"],
+  "allow_assumptions": true,
+  "source_type": "synthetic",
+  "data_period": "115年10月人口推估／非官方情境模擬",
+  "geography": "桃園市假設商圈",
+  "assumptions": [
+    "使用桃園市115年10月各區現住人口數推估之合成餐飲示範資料，非官方商圈統計",
+    "預算80萬元及坪數20坪(66.1平方公尺)為教學 Demo 條件"
+  ],
+  "daily": 150
+}

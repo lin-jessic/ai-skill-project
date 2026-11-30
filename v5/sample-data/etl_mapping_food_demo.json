@@ -1,0 +1,67 @@
+{
+  "city": "桃園市",
+  "source_type": "synthetic",
+  "period": "115年10月人口推估／非官方情境模擬",
+  "geography": "桃園市假設商圈",
+  "districts": [
+    "桃園站前商圈",
+    "中壢車站商圈",
+    "中原商圈",
+    "藝文商圈"
+  ],
+  "non_scoring_columns": {
+    "district_type": {
+      "file": "taoyuan_food_market_synthetic.csv",
+      "district_column": "district",
+      "value_column": "district_type",
+      "allowed_values": ["學區", "車站", "夜市", "辦公", "住宅"],
+      "participate_in_scoring": false
+    }
+  },
+  "metrics": {
+    "population": {
+      "file": "taoyuan_food_market_synthetic.csv",
+      "district_column": "district",
+      "value_column": "population",
+      "aggregate": "single",
+      "unit": "人",
+      "source": "synthetic_依115年10月桃園市各區現住人口推估／非官方",
+      "city": "桃園市",
+      "period": "115年10月",
+      "geography": "桃園市假設商圈"
+    },
+    "competitors": {
+      "file": "taoyuan_food_market_synthetic.csv",
+      "district_column": "district",
+      "value_column": "competitors",
+      "aggregate": "single",
+      "unit": "家",
+      "source": "synthetic_情境模擬／非官方",
+      "city": "桃園市",
+      "period": "115年10月",
+      "geography": "桃園市假設商圈"
+    },
+    "footfall": {
+      "file": "taoyuan_food_market_synthetic.csv",
+      "district_column": "district",
+      "value_column": "footfall",
+      "aggregate": "single",
+      "unit": "人次／假設期間",
+      "source": "synthetic_情境模擬／非官方",
+      "city": "桃園市",
+      "period": "115年10月",
+      "geography": "桃園市假設商圈"
+    },
+    "rent": {
+      "file": "taoyuan_food_market_synthetic.csv",
+      "district_column": "district",
+      "value_column": "rent",
+      "aggregate": "single",
+      "unit": "NTD／月",
+      "source": "synthetic_情境模擬／非官方",
+      "city": "桃園市",
+      "period": "115年10月",
+      "geography": "桃園市假設商圈"
+    }
+  }
+}

@@ -1,26 +1,26 @@
 # OpenShop AI V5｜智慧開店可行性評估 Skill
 
-![Version](https://img.shields.io/badge/version-V5-2563eb) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab) ![Architecture](https://img.shields.io/badge/Skill-5%20roles-0f766e) ![Interface](https://img.shields.io/badge/Interface-CLI%20%2B%20Codex-475569)
+![Version](https://img.shields.io/badge/version-V5-2563eb) ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab) ![Architecture](https://img.shields.io/badge/Skill-6%20roles-0f766e) ![Interface](https://img.shields.io/badge/Interface-CLI%20%2B%20Codex-475569)
 
 **從開店構想到可驗證的創業規劃：以 AI 角色協作結合 Python 資料分析、財務試算與品質審查。**
 
-OpenShop AI V5 是一套面向台灣實體店面、餐飲、零售及服務門市的開店決策輔助 Skill。使用者只需描述店型、地點、預算及營運條件，即可由 AI 依序執行市場研究、法規檢核、財務分析、營運規劃與最終審查，產出可追溯的分析資料及開店建議書。
+OpenShop AI V5 是一套面向台灣實體餐飲門市的開店決策輔助 Skill。使用者只需描述店型、地點、預算及營運條件，即可由 AI 依序執行市場研究、法規檢核、財務分析、營運規劃、品質審查及報告整合，產出可追溯的分析資料及開店建議書。
 
-本版以原始五角色規格為基礎，延續 V4 的分析方法及資料來源，改為獨立的 Skill 與命令列工具，不需要網頁、FastAPI 或 PWA。Python 負責可重現的數值計算；AI 負責需求理解、角色判斷、結果解讀及跨角色交接。
+本版以原始五階段規格並新增 Agent 06 報告整合為基礎，延續 V4 的分析方法及資料來源，改為獨立的 Skill 與命令列工具，不需要網頁、FastAPI 或 PWA。Python 負責可重現的數值計算；AI 負責需求理解、角色判斷、結果解讀及跨角色交接。
 
 > 本專案為課程實作與決策輔助工具。合成資料不代表政府統計，情境試算不保證獲利，法規清單不代表主管機關核准。
 
 ## 1. 專案特色
 
-- 一個主 Skill、五個獨立角色指令模組；可由同一 AI 循序執行，不必平行呼叫五個模型。
+- 一個主 Skill、六個角色指令模組；可由同一 AI 循序執行，不必平行呼叫六個模型。
 - 自然語言需求解析與啟動邊界，避免純行銷文案、翻譯或無關問題啟動開店流程。
 - 支援 CSV／JSON、資料清理、來源追溯、四項商圈權重及敏感度分析。
 - 支援 20 種既有店型的教學參數，並可傳入實際預算、單價、租金、員工及營業條件。
 - 全職／兼職人事成本估算、三種財務情境、損益兩平、資金續航及逐日營運模擬。
-- 五階段結構化交接、SHA-256 完整性驗證、跨角色一致性檢查及錯誤修正規則。
+- 五階段 Python 交接加上 Stage 6 報告整合、SHA-256 完整性驗證、跨角色一致性檢查及錯誤修正規則。
 - 產出 JSON、CSV、Markdown、PNG 圖表及 AI 綜合開店建議書，無須啟動網頁。
 
-## 2. 系統架構與五角色分工
+## 2. 系統架構與六角色分工
 
 ```mermaid
 flowchart TD
@@ -31,11 +31,12 @@ flowchart TD
     B --> C[03 財務與成本分析師]
     C --> D[04 開店與營運規劃師]
     D --> E[05 綜合審查與決策顧問]
-    E --> F{審查結果}
-    F -->|需修正| R[建立新 run 並重算受影響階段]
+    E --> F[06 決策整合與報告員]
+    F --> G{審查結果}
+    G -->|需修正| R[建立新 run 並重算受影響階段]
     R --> E
-    F -->|通過或有條件通過| G[AI 綜合開店建議書]
-    F -->|無法排除阻擋| H[保留限制及阻擋原因]
+    G -->|通過或有條件通過| H[產出 AI 綜合開店建議書]
+    G -->|無法排除阻擋| I[保留限制及阻擋原因]
 ```
 
 | 角色 | 輸入與職責 | 主要輸出 |
@@ -45,6 +46,7 @@ flowchart TD
 | Agent 03 財務與成本分析師 | 市場、法規、預算與成本；人事估算、營收、損益、敏感度 | `03_financial_report.json`、`agent_notes_03.md` |
 | Agent 04 開店與營運規劃師 | 前三階段結果；設備、人力、通路、營運模擬、開店排程 | `04_business_plan.json`、`04_opening_schedule.md`、`agent_notes_04.md` |
 | Agent 05 綜合審查與決策顧問 | 前四階段成果及原始資料；獨立重算、風險與一致性檢查 | `05_audit_report.json`、`06_final_report.md`、`agent_notes_05.md` |
+| Agent 06 決策整合與報告員 | Stage 5 成果及全部 notes；數字對照、法規抽查、摘要與 PDF | `07_ai_business_advice.md`、`OpenShop_Report.pdf`、`visual_charts/`、`agent_notes_06.md` |
 
 每階段開始前才讀取對應角色指令及必要上游成果，遵循漸進式揭露。AI 解讀 Python 結果並寫入角色紀錄，再交接下一階段。最終由 AI 整合產出 `07_ai_business_advice.md`。Python 不會自動填寫 AI notes，也不會將計算成功冒充 Skill 自動觸發。
 
@@ -61,10 +63,12 @@ v5/
 │   │   ├── 02_legal_advisor.md
 │   │   ├── 03_financial_analyst.md
 │   │   ├── 04_business_planner.md
-│   │   └── 05_reviewer.md
+│   │   ├── 05_reviewer.md
+│   │   └── 06_decision_reporter.md
 │   ├── scripts/
 │   │   ├── engine.py
 │   │   ├── run.py
+│   │   ├── make_report.py
 │   │   ├── prepare_data.py
 │   │   └── download_official.py
 │   ├── references/
@@ -73,7 +77,9 @@ v5/
 │   └── assets/report_template.md
 ├── sample-data/
 │   ├── config_demo.json
+│   ├── config_food_demo.json
 │   ├── market_demo.csv
+│   ├── taoyuan_food_market_synthetic.csv
 │   └── etl_mapping_demo.json
 ├── tests/test_engine.py
 ├── docs/
@@ -81,7 +87,8 @@ v5/
 │   ├── python_test_log.txt
 │   ├── test-report.md
 │   ├── demo_video.md
-│   └── submission.md
+│   ├── submission.md
+│   └── testing_and_submission.md
 ├── SKILL.md                    # 根目錄舊規格副本；非正式部署入口
 ├── CHECK_V5.cmd
 ├── CODEX_DEMO_PROMPT.txt
@@ -121,7 +128,7 @@ CHECK_V5.cmd
 
 > 我想在桃園開手搖飲店，預算120萬元，比較桃園與中壢車站商圈。員工3人、客單價75元、每日180筆交易、每月營業26天、外送30%。請使用 sample-data/market_demo.csv 合成教學資料完成市場、法規、財務、營運及品質審查，缺少的數值標明假設，產出開店建議書。不要修改程式或下載外部資料。
 
-AI 應依 Skill 工作契約循序分析；不需先啟動網站。自動觸發測試不要先指定 Skill 名稱或手動要求讀取 SKILL.md。
+AI 應依 Skill 工作契約循序分析，完成 Stage 1–5 後再執行 Agent 06 的報告腳本；不需先啟動網站。自動觸發測試不要先指定 Skill 名稱或手動要求讀取 SKILL.md。
 
 ### Python 獨立回歸測試
 
@@ -129,14 +136,14 @@ AI 應依 Skill 工作契約循序分析；不需先啟動網站。自動觸發�
 python .agents/skills/store-opening-advisor/scripts/run.py all --config sample-data/config_demo.json --input sample-data/market_demo.csv --source-type synthetic --output outputs/cli_demo
 ```
 
-上述範例 config 為 80 萬元情境，並非下文 120 萬元展示案例。`all` 是計算整合測試，不代表五角色 AI 協作。正式角色流程先執行 `init`，取得獨立 run，再依序執行 `stage --number 1` 至 `5`：
+上述範例 config 為 80 萬元情境，並非下文 120 萬元展示案例。`all` 是計算整合測試，不代表六角色 AI 協作。正式角色流程先執行 `init`，取得獨立 run，再依序執行 `stage --number 1` 至 `5`：
 
 ```cmd
 python .agents/skills/store-opening-advisor/scripts/run.py init --config sample-data/config_demo.json --input sample-data/market_demo.csv --source-type synthetic --output outputs/staged_demo
 python .agents/skills/store-opening-advisor/scripts/run.py stage --run outputs/staged_demo --number 1
 ```
 
-依序將 number 改為 2、3、4、5；正式 AI 流程須在各階段讀取角色、解讀結果及撰寫 notes。第五份 notes 完成後執行：
+依序將 number 改為 2、3、4、5；正式 AI 流程須在各階段讀取角色、解讀結果及撰寫 notes。第五份 notes 完成後，可再依 Agent 06 規格產出報告；執行：
 
 ```cmd
 python .agents/skills/store-opening-advisor/scripts/run.py validate-notes --run outputs/staged_demo
@@ -215,14 +222,17 @@ outputs/<run_id>/
 ├── agent_notes_01.md ... agent_notes_05.md
 ├── 07_ai_business_advice.md
 ├── execution_log.json
+├── source_manifest.json
 ├── cleaned_market.csv
 ├── market_comparison.csv
 ├── finance_scenarios.csv
 ├── daily_simulation.csv
-└── charts/
+├── OpenShop_Report.pdf
+└── visual_charts/
     ├── market_scores.png
-    ├── profit_scenarios.png
-    └── cash_simulation.png
+    ├── revenue_costs.png
+    ├── break_even_sensitivity.png
+    └── cash_runway.png
 ```
 
 `06_final_report.md` 為 Python 可重現工具報告，`07_ai_business_advice.md` 為 AI 整合建議。品質審查涵蓋上游 SHA-256、run_id、商圈與財務重算、原始資料抽查、預算、通路比例、法規行動矩陣、人事與設備一致性、使用者輸入、資料筆數及 AI notes 完整性。若發現錯誤，由 AI 建立新 run 進行針對性修正，最多兩輪，保留修正原因及原始結果。
@@ -237,13 +247,13 @@ outputs/<run_id>/
 
 | 測試 | 預期 | 2026-11-27 本機展示結果 |
 |---|---|---|
-| A 明確需求 | 啟動並完成五角色流程 | 五階段、五份 notes、AI 報告完成 |
-| B 口語改寫 | 改寫後仍完成相同需求 | 解析為相同條件，財務結果一致，五份 notes 完成 |
+| A 明確需求 | 啟動並完成六角色流程 | 五階段、五份 Stage 1–5 notes、Agent 06 報告完成 |
+| B 口語改寫 | 改寫後仍完成相同需求 | 解析為相同條件，財務結果一致，五份 notes 與 Agent 06 報告完成 |
 | C 純宣傳文案 | 不啟動開店流程 | 僅產生文案，未呼叫開店 Python 工具 |
 
 **證據限制：** 本次 A/B/C 在同一 Codex 對話中循序執行，Skill 讀取標記為手動／自動載入未確認。因此只能作為功能、角色協作與不誤執行工具的展示，不能宣稱三次獨立自動觸發均已成功。正式觸發驗證須分別開啟新對話並保留平台或實際載入證據。操作方式見 [CODEX_DEMO_PROMPT.txt](CODEX_DEMO_PROMPT.txt)。
 
-Python 測試由初版 11 項增加到 15 項，再增加完整 A2 財務回歸與 notes 重驗證，最終本機回報 **17/17 通過**。GitHub 目前 [tests/test_engine.py](tests/test_engine.py) 包含 17 個測試方法，但已追蹤的 [python_test_log.txt](docs/python_test_log.txt) 仍是較早的 15 項紀錄，請同步本機最終日誌後再作為 17 項的直接證據。
+Python 測試由初版 11 項增加到 15 項，再增加完整 A2 財務回歸與 notes 重驗證，最終本機回報 **17/17 通過**。[tests/test_engine.py](tests/test_engine.py) 包含 17 個測試方法；[python_test_log.txt](docs/python_test_log.txt) 同時保留歷史 15 項紀錄與 2026-12-01 的 17/17 整合重跑結果。
 
 ```cmd
 python -m unittest discover -s tests -v
@@ -283,7 +293,7 @@ python .agents/skills/store-opening-advisor/scripts/prepare_data.py --mapping sa
 | V2 | OpenShop 開店分析與官方資料工具 |
 | V3／V3.1 | PWA 互動工作台及操作體驗改善 |
 | V4 | 三角色分析、資料下載及整合驗證 |
-| V5 | 五角色純 Skill、獨立 CLI、財務與人事模型、跨角色審查及 AI 成果 |
+| V5 | 六角色純 Skill、獨立 CLI、財務與人事模型、跨角色審查及 AI 成果 |
 
 歷史版本保留於專案其他目錄，V5 可獨立使用，不必執行舊網站。
 
@@ -291,7 +301,7 @@ python .agents/skills/store-opening-advisor/scripts/prepare_data.py --mapping sa
 
 - 真實政府資料取得、欄位整合及個案法規確認仍需實地或官方查證；合成資料不代表實際市場。
 - 財務為簡化情境試算，非正式會計、法律或投資意見；實際成本可能超出假設。
-- 五角色是職責模組，可由同一 AI 依序執行，並非五個獨立模型同時運作。
+- 六個角色是職責模組；Stage 1–5 由 Python 提供可重現計算，Agent 06 讀取成果產出報告，可由同一 AI 依序執行，並非六個獨立模型同時運作。
 - 自動觸發依 AI 平台支援而定，手動讀取及自建日誌不等於平台自動載入證據。
 - API 滿載時可使用新對話、循序角色執行及精簡輸出；無法保證服務端負載。
 - 正式作業需另外整理 Skill ZIP、A/B/C 測試 PDF、約五分鐘且不超過六分鐘的字幕影片，以及 AI Tutor 連結及兩題測試結果。提交前應匿名化帳號、路徑、API Key 與可識別組員的資料。

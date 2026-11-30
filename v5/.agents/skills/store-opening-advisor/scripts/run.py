@@ -81,6 +81,11 @@ def stage(folder,i):
                 requested=set(c['candidates']); rows=[r for r in rows if r['district'] in requested]
                 if requested!={r['district'] for r in rows}: questions.append('部分指定商圈缺資料')
         q['rows_analyzed']=len(rows)
+        # 餐飲商圈類型只供營運判讀，不參與四項權重；舊資料缺欄時明確記錄限制。
+        q['market_type_field']='market_type or district_type'
+        q['market_type_present']=bool(rows) and all((r.get('market_type') or r.get('district_type')) for r in rows)
+        if not q['market_type_present']:
+            q['warnings'].append('缺少商圈類型欄位；無法依學區／車站／夜市／辦公／住宅做營運判讀')
         ranked=rank(rows,c['weights']); sensitivity={}
         for label,w in [('預設',DEFAULT_WEIGHTS),('交通優先',{'population':25,'footfall':50,'competitors':15,'rent':10}),('租金優先',{'population':25,'footfall':20,'competitors':15,'rent':40})]:
             sensitivity[label]=[r['district'] for r in rank(rows,w)]
@@ -142,6 +147,27 @@ def stage(folder,i):
         legal_costs_ok=not f.get('legal_costs_pending')
         check('法規限制與成本時程關聯',legal_costs_ok,{'pending_cost_items':f.get('legal_costs_pending',[])},blocking_check=False)
         if not legal_costs_ok: issues.append('法規相關成本與時程尚未查證')
+        selected_rent=(m.get('selected') or {}).get('rent') if m.get('selected') else None
+        finance_rent=f.get('inputs',{}).get('rent')
+        rent_ok=selected_rent is None or finance_rent is None or abs(float(selected_rent)-float(finance_rent))<1e-8
+        check('市場租金與財務租金一致',rent_ok,{'market_selected_rent':selected_rent,'financial_rent':finance_rent},blocking_check=False)
+        if not rent_ok: issues.append('市場報告租金與財務採用租金不一致')
+        fixed_expected=(f.get('inputs',{}).get('rent',0)+f.get('inputs',{}).get('payroll',0)+f.get('inputs',{}).get('fixed_other',0))
+        fixed_ok=abs(float(f.get('fixed_cost',0))-fixed_expected)<0.011
+        check('固定成本跨角色一致',fixed_ok,{'reported':f.get('fixed_cost'),'recomputed':fixed_expected},blocking_check=False)
+        conclusion_ok=all('profit' in row for row in f.get('scenarios',[]))
+        check('結論可由財務結果支持',conclusion_ok,{'scenario_profits':[row.get('profit') for row in f.get('scenarios',[])]},blocking_check=False)
+        if not conclusion_ok: issues.append('財務情境缺少月損益，結論不可判定')
+        # 抽查一條法規來源；連線失敗只標待查證，不冒充已驗證。
+        legal_items=l.get('items',[]);sample_legal=next((x for x in legal_items if x.get('source')),None);legal_probe={'url':sample_legal.get('source') if sample_legal else None,'status':'待查證'}
+        if sample_legal:
+            try:
+                import urllib.request
+                req=urllib.request.Request(sample_legal['source'],method='HEAD',headers={'User-Agent':'OpenShop-verifier/1.0'})
+                with urllib.request.urlopen(req,timeout=5) as resp: legal_probe={'url':sample_legal['source'],'status':'可連線','http_status':getattr(resp,'status',None)}
+            except Exception as exc: legal_probe={'url':sample_legal['source'],'status':'待查證','error':type(exc).__name__}
+        check('法規來源抽查',legal_probe['status']=='可連線',legal_probe,blocking_check=False)
+        if legal_probe['status']!='可連線': issues.append('法規來源抽查未完成，標示待查證')
         user_fields=('budget_twd','price','daily','days','delivery_share','staff_count')
         effective=f.get('effective_config',{})
         input_ok=all(c.get(k) is None or effective.get(k)==c.get(k) for k in user_fields)
@@ -190,7 +216,21 @@ def init(config_path,input_path,source_type,output):
     dest=None
     if input_path:
         p=Path(input_path);dest='original'+p.suffix.lower();shutil.copyfile(p,folder/dest)
-    write_json(folder/'run_manifest.json',{'created_at':now(),'config_sha256':sha(folder/'config.json'),'input':dest,'input_sha256':sha(folder/dest) if dest else None,'source_type':source_type});log(folder,'initialized',mode='deterministic_python_tool',skill_trigger='not_tested');print(folder);return folder
+    created_at=now()
+    input_sha=sha(folder/dest) if dest else None
+    write_json(folder/'run_manifest.json',{'created_at':created_at,'config_sha256':sha(folder/'config.json'),'input':dest,'input_sha256':input_sha,'source_type':source_type})
+    write_json(folder/'source_manifest.json',{
+        'run_id':folder.name,
+        'source_type':source_type,
+        'input_file':dest,
+        'input_sha256':input_sha,
+        'data_period':c.get('data_period'),
+        'geography':c.get('geography'),
+        'acquired_at':created_at,
+        'verification':'not_authenticated' if dest else 'not_provided',
+        'notes':['合成資料不可視為官方統計；官方資料需另記錄實際下載網址與查閱日期。'] if source_type=='synthetic' else [],
+    })
+    log(folder,'initialized',mode='deterministic_python_tool',skill_trigger='not_tested');print(folder);return folder
 
 def main():
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='cmd',required=True)
