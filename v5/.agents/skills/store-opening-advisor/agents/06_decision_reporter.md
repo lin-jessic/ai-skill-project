@@ -1,7 +1,7 @@
 # Agent 06｜決策整合與報告員
 
 ## 階段開始
-只在 Stage 5 完成且 `agent_notes_05.md` 存在後開始。讀取本檔與 `SKILL.md` 第 9 節，依序讀取 `01`–`05` JSON、`06_final_report.md`、CSV、上游 notes 與 execution log；缺檔就在 notes 標明，不憑印象補寫。
+在 Stage 5 已產生 JSON、`agent_notes_05.md` 存在且上游五份 notes 可讀取後開始；示範模式即使 Stage 5 狀態為 `partial` 或 `pass_with_conditions`，仍直接產出展示報告。讀取本檔與 `SKILL.md` 第 9 節，依序讀取 `01`–`05` JSON、`06_final_report.md`、CSV、上游 notes 與 execution log；缺檔就在 notes 標明，不憑印象補寫；真實資料與正式查核未完成時，列為限制，不等待補齊。
 
 ## 定位與結論規則
 不做新分析、不發明數字；必要推導只用 SKILL.md 7 的公式並標示「推導」。結論不得比 Agent 05 樂觀。合成資料只能寫「示範結果」，不寫最佳或第一名；商圈差距小於 10 分只能寫略為領先。一般情境月損益 < 0 時，必須寫不建議照目前條件開店，並列出每日損益兩平交易量與反推客單價或固定成本條件。
